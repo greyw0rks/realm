@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/greyw0rks/realm/internal/guard"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/greyw0rks/realm/internal/guard"
 )
 
 type Store struct{ *pgxpool.Pool }
@@ -29,6 +29,12 @@ func OpenStore(ctx context.Context, databaseURL string) (Store, error) {
 			created_at timestamptz NOT NULL DEFAULT now(),
 			PRIMARY KEY (kind, hash)
 		);
+		CREATE TABLE IF NOT EXISTS realm_private_reports (
+			wallet text NOT NULL, hash text NOT NULL, target text NOT NULL, body bytea NOT NULL,
+			created_at timestamptz NOT NULL DEFAULT now(),
+			PRIMARY KEY (wallet, hash)
+		);
+		CREATE INDEX IF NOT EXISTS realm_private_reports_recent ON realm_private_reports (wallet, created_at DESC, hash);
 		CREATE TABLE IF NOT EXISTS realm_sessions (
 			token_hash text PRIMARY KEY, address text NOT NULL,
 			expires_at timestamptz NOT NULL

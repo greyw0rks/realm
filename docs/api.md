@@ -28,6 +28,8 @@ For writes, sign in by posting a wallet address to `/api/auth/challenge`. Submit
 
 Authenticated endpoints include `POST /api/guard/scan`, `POST /api/artifacts/terms`, `POST /api/artifacts/evidence`, and `POST /api/projects/{id}/monitors`. Use `POST /api/auth/logout` with an empty JSON object to revoke the active session.
 
+The console requests private Guard scans by default. API callers can set `visibility` to `private` or `public`. Existing integrations that omit it still create public artifacts. A wallet session can list its saved reports at `GET /api/guard/reports`, read details at `GET /api/guard/reports/{hash}`, and download the original bytes at `GET /api/guard/reports/{hash}/artifact`. The same wallet can publish the bytes with `POST /api/guard/reports/{hash}/publish` and `{"confirm":true}`. Published bytes are available to anyone with the digest. Receipt pages, monitoring, and the optional model use the public artifact.
+
 A project treasury returns `vault: null` before the owner configures one. The vault's `available` field is a decimal string in ugnot and can span the signed 64-bit range. `remaining`, `limit`, and each payment `amount` are numeric ugnot values within the spending policy's range. Payment approvals list the signing addresses. Payment deadlines and execution times are Unix seconds.
 
 Use `GET /api/projects/{id}/tasks` to list tasks visible to the wallet. Maintainers create tasks with `POST /api/projects/{id}/tasks`. Move an existing task with `POST /api/projects/{id}/tasks/{task}` and provide its current `version` and desired `stage`. Updates with a stale version return HTTP 409.

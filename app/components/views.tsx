@@ -172,13 +172,31 @@ export function KitView({ workspace }: { workspace: Workspace }) {
 }
 
 type Monitor = { target: string; baseline: string; status: string; changed: string[]; lastChecked: string };
+type SavedScan = { hash: string; target: string; createdAt: string; public: boolean };
 
 export function GuardView({ workspace, receipts }: { workspace: Workspace; receipts: Receipt[] }) {
   const [mode, setMode] = useState("chain");
   const [report, setReport] = useState<Scan>();
   const [monitors, setMonitors] = useState<Monitor[]>([]);
   const [advice, setAdvice] = useState<{ advice: string; model: string; report: string }>();
+  const [savedScans, setSavedScans] = useState<SavedScan[]>([]);
+  const [savedOffset, setSavedOffset] = useState(0);
+  const [savedRevision, setSavedRevision] = useState(0);
+  const [savedIssue, setSavedIssue] = useState("");
   const { sample, address, selected, run, tx, busy } = workspace;
+  const canSavePrivately = !sample && workspace.config?.privateReports;
+
+  useEffect(() => {
+    if (!canSavePrivately || !address) {
+      setSavedScans([]);
+      return;
+    }
+    let current = true;
+    request<SavedScan[]>("guard/reports?offset=" + savedOffset).then(reports => {
+      if (current) { setSavedScans(reports); setSavedIssue(""); }
+    }).catch(error => { if (current) setSavedIssue(error.message); });
+    return () => { current = false; };
+  }, [address, canSavePrivately, savedOffset, savedRevision]);
 
   const loadMonitors = async () => {
     if (selected && !sample) setMonitors(await request<Monitor[]>("projects/" + selected.id + "/monitors"));
@@ -195,9 +213,11 @@ export function GuardView({ workspace, receipts }: { workspace: Workspace; recei
   }, [sample, selected]);
 
   const currentReceipt = report && receipts.find(r => r.report === report.hash && !r.revoked);
+  const privateReport = report?.visibility === "private";
   async function scan(form: HTMLFormElement) {
     const data = new FormData(form);
     const input: Record<string, unknown> = { target: String(data.get("target")).trim(), compare: mode === "chain" || data.get("compare") === "on" };
+    if (canSavePrivately) input.visibility = data.get("visibility");
     if (mode === "github") {
       input.repository = String(data.get("repository")).trim();
       input.directory = String(data.get("directory")).trim();
@@ -208,6 +228,8 @@ export function GuardView({ workspace, receipts }: { workspace: Workspace; recei
       input.files = { [String(data.get("filename")).trim()]: String(data.get("source")) };
     }
     setReport(await request<Scan>("guard/scan", input));
+    setSavedOffset(0);
+    setSavedRevision(value => value + 1);
     return "Guard report generated.";
   }
   return <>
@@ -232,12 +254,29 @@ export function GuardView({ workspace, receipts }: { workspace: Workspace; recei
             <Field name="Gno source"><textarea name="source" required className="source-input" placeholder="package contract" /></Field>
           </>}
           {mode !== "chain" && <label className="check"><input type="checkbox" name="compare" /> Compare with deployed source</label>}
-          <p className="excerpt">Reports saved here are public by digest. Use the local Realm CLI to run Gno tests and produce private reports.</p>
+          {canSavePrivately ? <Field name="Report visibility" help="Public reports can be downloaded by anyone with the digest.">
+            <select name="visibility" defaultValue="private"><option value="private">Private to your wallet</option><option value="public">Public</option></select>
+          </Field> : <p className="excerpt">This workspace stores reports as public artifacts. Use the local Realm CLI for private scans.</p>}
           <button className="pill primary" disabled={sample || !address || busy}><ScanLine /> Scan source</button>
         </form>
       </section>
 
       <div>
+        {canSavePrivately && address && <section className="panel view-panel">
+          <Heading icon={<BookOpen />} title="Saved Guard reports" />
+          {savedIssue && <p className="notice error" role="status">{savedIssue}</p>}
+          {!savedScans.length && !savedIssue && <p className="excerpt">Scans saved privately with this wallet appear here.</p>}
+          {savedScans.map(item => <CardButton key={item.hash} label={item.target} detail={new Date(item.createdAt).toLocaleString()}
+            selected={report?.hash === item.hash} onClick={() => void run(async () => {
+              setReport(await request<Scan>("guard/reports/" + item.hash));
+            })}>
+            <Tag tone={item.public ? "blue" : "neutral"}>{item.public ? "Published" : "Private"}</Tag><ArrowRight />
+          </CardButton>)}
+          <div className="actions">
+            {savedOffset > 0 && <button className="pill" onClick={() => setSavedOffset(savedOffset - 20)}>Newer reports</button>}
+            {savedScans.length === 20 && <button className="pill" onClick={() => setSavedOffset(savedOffset + 20)}>Older reports</button>}
+          </div>
+        </section>}
         <section className="panel view-panel">
           <Heading icon={<ShieldCheck />} title="Verification history" />
           {receipts.length === 0 && <p className="excerpt">{sample ? "Open a live workspace to see wallet-signed receipts." : "No receipts published for this project."}</p>}
@@ -257,10 +296,11 @@ export function GuardView({ workspace, receipts }: { workspace: Workspace; recei
     </div>
     {report && <section className="panel view-panel report-panel">
       <Heading icon={<BookOpen />} title="Guard report">
-        <a className="pill" href={"/api/artifacts/report/" + report.hash} download={report.hash + ".json"}><ArrowDownToLine /> JSON</a>
+        <a className="pill" href={privateReport ? "/api/guard/reports/" + report.hash + "/artifact" : "/api/artifacts/report/" + report.hash} download={report.hash + ".json"}><ArrowDownToLine /> JSON</a>
       </Heading>
       <dl>
         <Value label="Target">{report.report.target}</Value>
+        <Value label="Visibility">{privateReport ? "Private to your wallet" : "Public"}</Value>
         <Value label="Rule set">{report.report.version}</Value>
         <Value label="Source SHA-256"><code>{report.report.sourceHash}</code></Value>
         {report.report.deployment && <Value label="Deployment">{report.report.deployment.matches ? "Source matches" : "Source differs"} · block {report.report.deployment.height}</Value>}
@@ -274,15 +314,23 @@ export function GuardView({ workspace, receipts }: { workspace: Workspace; recei
         <pre className="code">{JSON.stringify(report.report.deployment.dependencies, null, 2)}</pre>
       </details>}
       <div className="actions">
+        {privateReport ? <button className="pill" disabled={!address || busy} onClick={() => {
+          if (!window.confirm("Make these report bytes public? Anyone with the digest will be able to download them.")) return;
+          void run(async () => {
+            setReport(await request<Scan>("guard/reports/" + report.hash + "/publish", { confirm: true }));
+            setSavedRevision(value => value + 1);
+            return "Report published.";
+          });
+        }}><Globe /> Make report public</button> :
         <button className="pill primary" disabled={sample || !selected || !address || busy || !!currentReceipt} onClick={() => selected && void run(() => tx("verify", "Publish", [selected.id, report.hash, report.report.sourceHash, report.report.target]))}>
           <Wallet /> {currentReceipt ? "Receipt published" : "Publish receipt"}
-        </button>
+        </button>}
         {currentReceipt && report.report.deployment?.matches && selected && <button className="pill" disabled={busy} onClick={() => void run(async () => {
           await request("projects/" + selected.id + "/monitors", { hash: report.hash }); await loadMonitors(); return "Monitoring baseline saved.";
         })}>Monitor deployment</button>}
         {currentReceipt && selected && <button className="pill" disabled={busy || !address} onClick={() => void run(() => tx("verify", "Revoke", [selected.id, report.hash]))}>Revoke receipt</button>}
       </div>
-      {workspace.config?.assistant && address && <form className="section-form" onSubmit={e => {
+      {workspace.config?.assistant && address && !privateReport && <form className="section-form" onSubmit={e => {
         e.preventDefault();
         const intent = String(new FormData(e.currentTarget).get("intent"));
         void run(async () => {

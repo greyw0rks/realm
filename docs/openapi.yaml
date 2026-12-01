@@ -156,6 +156,10 @@ paths:
                   type: string
                 compare:
                   type: boolean
+                visibility:
+                  type: string
+                  enum: [private, public]
+                  default: public
                 revision:
                   type: string
                 repository:
@@ -173,6 +177,64 @@ paths:
           description: Invalid source reference
         '401':
           description: Wallet session required
+  /guard/reports:
+    get:
+      summary: List reports saved privately by the signed-in wallet
+      security:
+        - WalletSession: []
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Saved report hashes, targets, timestamps, and public availability
+        '401':
+          description: Wallet session required
+  /guard/reports/{hash}:
+    parameters:
+      - $ref: '#/components/parameters/Hash'
+    get:
+      summary: Read a report saved privately by this wallet
+      security:
+        - WalletSession: []
+      responses:
+        '200':
+          description: Report digest, artifact, and visibility
+        '404':
+          description: Report unavailable to the signed-in wallet
+  /guard/reports/{hash}/artifact:
+    parameters:
+      - $ref: '#/components/parameters/Hash'
+    get:
+      summary: Download the original report bytes as the wallet that saved it
+      security:
+        - WalletSession: []
+      responses:
+        '200':
+          description: Original JSON bytes
+        '404':
+          description: Report unavailable to the signed-in wallet
+  /guard/reports/{hash}/publish:
+    parameters:
+      - $ref: '#/components/parameters/Hash'
+    post:
+      summary: Make the exact saved report bytes publicly downloadable
+      security:
+        - WalletSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm:
+                  const: true
+      responses:
+        '200':
+          description: Public report with its original digest
+        '404':
+          description: Report unavailable to the signed-in wallet
 components:
   parameters:
     Offset:

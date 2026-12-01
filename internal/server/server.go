@@ -11,26 +11,27 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/greyw0rks/realm/internal/gnochain"
 	"github.com/greyw0rks/realm/internal/guard"
+	"github.com/jackc/pgx/v5"
 )
 
 var idPattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,46}[a-z0-9])?$`)
 var digestPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 type Config struct {
-	ChainID    string `json:"chainId"`
-	Namespace  string `json:"namespace"`
-	Network    string `json:"network"`
-	RPC        string `json:"rpc"`
-	Web        string `json:"web"`
-	Project    string `json:"project"`
-	Verify     string `json:"verify"`
-	Bounties   string `json:"bounties"`
-	Governance string `json:"governance"`
-	Treasury   string `json:"treasury"`
-	Assistant  bool   `json:"assistant"`
+	ChainID        string `json:"chainId"`
+	Namespace      string `json:"namespace"`
+	Network        string `json:"network"`
+	RPC            string `json:"rpc"`
+	Web            string `json:"web"`
+	Project        string `json:"project"`
+	Verify         string `json:"verify"`
+	Bounties       string `json:"bounties"`
+	Governance     string `json:"governance"`
+	Treasury       string `json:"treasury"`
+	Assistant      bool   `json:"assistant"`
+	PrivateReports bool   `json:"privateReports"`
 }
 
 type Server struct {
@@ -44,6 +45,7 @@ type Server struct {
 }
 
 func New(chain gnochain.Chain, config Config, db Store, origin string, client *http.Client) *Server {
+	config.PrivateReports = true
 	return &Server{Chain: chain, Config: config, store: db, origin: origin, scans: make(chan struct{}, 2), client: client}
 }
 
@@ -78,6 +80,10 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("POST /api/guard/scan", s.scan)
 	mux.HandleFunc("POST /api/guard/assistant", s.assist)
+	mux.HandleFunc("GET /api/guard/reports", s.privateReports)
+	mux.HandleFunc("GET /api/guard/reports/{hash}", s.privateReport)
+	mux.HandleFunc("GET /api/guard/reports/{hash}/artifact", s.privateReportArtifact)
+	mux.HandleFunc("POST /api/guard/reports/{hash}/publish", s.publishPrivateReport)
 	mux.HandleFunc("GET /api/reports/{hash}", s.report)
 	mux.HandleFunc("GET /api/artifacts/{kind}/{hash}", s.readArtifact)
 	mux.HandleFunc("POST /api/artifacts/{kind}", s.createArtifact)
@@ -277,7 +283,8 @@ func (s *Server) submissions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) scan(w http.ResponseWriter, r *http.Request) {
-	if s.actor(w, r) == "" {
+	wallet := s.actor(w, r)
+	if wallet == "" {
 		return
 	}
 	select {
@@ -287,10 +294,21 @@ func (s *Server) scan(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusTooManyRequests, "Guard is processing other reports. Try again in a moment.")
 		return
 	}
-	var input guard.Input
-	if !readJSON(w, r, &input) {
+	var payload struct {
+		guard.Input
+		Visibility string `json:"visibility"`
+	}
+	if !readJSON(w, r, &payload) {
 		return
 	}
+	if payload.Visibility == "" {
+		payload.Visibility = "public"
+	}
+	if payload.Visibility != "private" && payload.Visibility != "public" {
+		fail(w, http.StatusBadRequest, "choose private or public report visibility")
+		return
+	}
+	input := payload.Input
 	ctx := r.Context()
 	var err error
 	switch {
@@ -323,17 +341,29 @@ func (s *Server) scan(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	_, body, err := guard.Artifact(report)
+	hash, body, err := guard.Artifact(report)
 	if err != nil {
 		s.internal(w, err)
 		return
 	}
-	hash, err := s.store.saveArtifact(ctx, "report", body)
+	if payload.Visibility == "private" {
+		var public bool
+		err = s.store.QueryRow(ctx, `WITH saved AS (
+			INSERT INTO realm_private_reports(wallet,hash,target,body)
+			VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING
+		) SELECT EXISTS (SELECT 1 FROM realm_artifacts WHERE kind='report' AND hash=$2)`,
+			wallet, hash, report.Target, body).Scan(&public)
+		if public {
+			payload.Visibility = "public"
+		}
+	} else {
+		_, err = s.store.saveArtifact(ctx, "report", body)
+	}
 	if err != nil {
 		s.internal(w, err)
 		return
 	}
-	writeJSON(w, map[string]any{"hash": hash, "report": json.RawMessage(body)})
+	writeJSON(w, map[string]any{"hash": hash, "report": json.RawMessage(body), "visibility": payload.Visibility})
 }
 
 func (s *Server) serveArtifact(w http.ResponseWriter, r *http.Request, kind, hash string, wrapped bool) {
@@ -354,6 +384,10 @@ func (s *Server) serveArtifact(w http.ResponseWriter, r *http.Request, kind, has
 		writeJSON(w, map[string]any{"hash": hash, "report": json.RawMessage(body)})
 		return
 	}
+	writeArtifact(w, hash, body)
+}
+
+func writeArtifact(w http.ResponseWriter, hash string, body []byte) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("ETag", strconv.Quote(hash))
 	_, _ = w.Write(body)

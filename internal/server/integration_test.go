@@ -216,6 +216,30 @@ func TestLocalRealmWorkflow(t *testing.T) {
 	owner.call(t, true, config.Bounties, "Fund", "2000000ugnot", project, bounty, "Add permission tests", terms.Hash, deadline, "2", arbiter.address.String())
 	contributorAPI := makeAPI()
 	signInSmoke(t, contributorAPI, contributor)
+	privateScan := decodeSmoke[struct{ Hash, Visibility string }](t, api.request(t, "POST", "guard/scan", map[string]any{
+		"target": "gno.land/p/" + config.Namespace + "/private_example/v1", "visibility": "private",
+		"files": map[string]string{"private_example.gno": "package private_example\n\n// " + project + "\nfunc Version() int { return 1 }\n"},
+	}, 200))
+	if privateScan.Visibility != "private" {
+		t.Fatalf("expected a private scan, got %+v", privateScan)
+	}
+	privatePath := "guard/reports/" + privateScan.Hash
+	makeAPI().request(t, "GET", privatePath+"/artifact", nil, 401)
+	contributorAPI.request(t, "GET", privatePath+"/artifact", nil, 404)
+	contributorAPI.request(t, "POST", privatePath+"/publish", map[string]bool{"confirm": true}, 404)
+	publicPath := "artifacts/report/" + privateScan.Hash
+	api.request(t, "GET", publicPath, nil, 404)
+	owned := api.request(t, "GET", privatePath+"/artifact", nil, 200)
+	if guard.Digest(owned) != privateScan.Hash {
+		t.Fatal("private report digest mismatch")
+	}
+	api.request(t, "POST", privatePath+"/publish", map[string]bool{"confirm": false}, 400)
+	api.request(t, "POST", privatePath+"/publish", map[string]bool{"confirm": true}, 200)
+	if public := makeAPI().request(t, "GET", publicPath, nil, 200); !bytes.Equal(public, owned) {
+		t.Fatal("published report differs from the saved report")
+	}
+	t.Log("verified private Guard isolation and byte-preserving publication")
+
 	evidence := decodeSmoke[struct{ Hash string }](t, contributorAPI.request(t, "POST", "artifacts/evidence", map[string]string{
 		"reference": "Local smoke test submission", "notes": "Tests and reproducible evidence",
 	}, 200))

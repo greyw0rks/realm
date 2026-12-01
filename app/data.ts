@@ -12,7 +12,7 @@ export const consolePages: { id: Page; label: string }[] = [
 export type Submission = { contributor: string; evidence: string };
 export type Config = {
   chainId: string; network: string; rpc: string; web: string; namespace?: string;
-  project: string; verify: string; bounties: string; governance: string; treasury: string; assistant: boolean;
+  project: string; verify: string; bounties: string; governance: string; treasury: string; assistant: boolean; privateReports?: boolean;
 };
 export type Package = typeof catalog[number];
 export type Finding = { rule: string; severity: string; file: string; line: number; message: string; remediation: string };
@@ -25,7 +25,7 @@ export type Report = {
     matches: boolean; dependencies: Record<string, string>;
   };
 };
-export type Scan = { hash: string; report: Report };
+export type Scan = { hash: string; report: Report; visibility?: "public" | "private" };
 export type Terms = { description: string; acceptance: string; repository: string };
 export type Activity = { title: string; detail: string; label: string; page: Page; tone: string };
 
