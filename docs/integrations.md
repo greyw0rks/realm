@@ -32,6 +32,6 @@ Set these variables on the Go service and redeploy it.
 - `REALM_GITHUB_PRIVATE_KEY` contains the app's RSA PEM signing key.
 - `REALM_GITHUB_WEBHOOK_SECRET` matches the GitHub registration.
 
-A Gno project owner creates a repository proof in **Projects → Integrations**. Commit the returned code in `.github/realm-project` on the requested repository's default branch, then provide the installation ID. Realm verifies repository access and the proof before accepting deliveries. The proof is single-use and expires after one day.
+A Gno project owner creates a repository proof in **Projects → Integrations**. Commit the returned code in `.github/realm-project` on the requested repository's default branch, then provide the installation ID. Realm verifies repository access and the proof before accepting deliveries. The installation ID is the number at the end of the GitHub installation settings URL. The proof is single-use and expires after one day. Remove the proof file after the connection becomes active.
 
 Realm authenticates GitHub payloads before queuing a check. It inspects the configured Gno directory at the pull request's exact head commit with an installation-scoped token. GitHub receives a completed check with finding annotations. High-severity findings fail the check. Unavailable or unparsable packages receive a neutral result. Use Gno tests in the repository's CI for execution evidence.
