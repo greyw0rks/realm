@@ -134,6 +134,9 @@ func (g *githubApp) check(ctx context.Context, job githubJob) (string, error) {
 	}
 	in := guard.Input{Target: job.target, Repository: job.repository, Directory: job.directory, Revision: job.sha}
 	files, scanErr := guard.FromGitHubInstallation(ctx, g.client, in, token)
+	if guard.RetryableGitHubError(scanErr) {
+		return "", scanErr
+	}
 	var report guard.Report
 	if scanErr == nil {
 		in.Files = files
@@ -143,6 +146,7 @@ func (g *githubApp) check(ctx context.Context, job githubJob) (string, error) {
 		return "", errors.New("GitHub check exceeded its runtime budget")
 	}
 	conclusion := "success"
+	detail := ""
 	summary := "Realm Guard ran static checks on the configured Gno package at " + job.sha + "."
 	type annotation struct {
 		Path    string `json:"path"`
@@ -154,6 +158,7 @@ func (g *githubApp) check(ctx context.Context, job githubJob) (string, error) {
 	annotations := []annotation{}
 	if scanErr != nil {
 		conclusion = "neutral"
+		detail = " · " + scanErr.Error()
 		summary = "Realm Guard could not read or parse the configured package at this commit. Check the directory and the App's repository access."
 	} else {
 		summary += fmt.Sprintf(" Found %d findings. Run Gno tests in the repository's CI.", len(report.Findings))
@@ -185,7 +190,7 @@ func (g *githubApp) check(ctx context.Context, job githubJob) (string, error) {
 	}
 	for _, run := range existing.Runs {
 		if run.ExternalID == key && strconv.FormatInt(run.App.ID, 10) == g.id {
-			return conclusion, nil
+			return conclusion + detail, nil
 		}
 	}
 	payload := map[string]any{"name": "Realm Guard", "head_sha": job.sha, "external_id": key, "status": "completed", "conclusion": conclusion,
@@ -193,5 +198,5 @@ func (g *githubApp) check(ctx context.Context, job githubJob) (string, error) {
 	if err := g.call(ctx, http.MethodPost, repo+"/check-runs", token, payload, nil); err != nil {
 		return "", err
 	}
-	return conclusion, nil
+	return conclusion + detail, nil
 }

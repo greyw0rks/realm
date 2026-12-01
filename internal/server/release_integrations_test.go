@@ -85,7 +85,7 @@ func TestGitHubAppCheck(t *testing.T) {
 				t.Fatal("GitHub request was not scoped to its installation")
 			}
 			switch req.URL.Path {
-			case "/repos/test/project/contents/contracts/":
+			case "/repos/test/project/contents/contracts":
 				data = `[{"name":"fixture.gno","type":"file"}]`
 			case "/repos/test/project/contents/contracts/fixture.gno":
 				data = `{"encoding":"base64","content":"` + base64.StdEncoding.EncodeToString([]byte("package fixture\nfunc Value() int { return 1 }\n")) + `"}`
