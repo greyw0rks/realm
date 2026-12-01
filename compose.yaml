@@ -1,0 +1,57 @@
+services:
+  database:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: realm
+      POSTGRES_USER: realm
+      POSTGRES_PASSWORD: ${REALM_DB_PASSWORD:?Set a database password}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U realm -d realm"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  api:
+    build:
+      context: .
+      dockerfile: ops/api.Dockerfile
+    environment:
+      REALM_LISTEN: "0.0.0.0:7071"
+      REALM_DATABASE_URL: postgres://realm:${REALM_DB_PASSWORD:?Set a database password}@database:5432/realm?sslmode=disable
+      REALM_PUBLIC_ORIGIN: https://${REALM_HOST:?Set the public console host}
+      REALM_NAMESPACE: ${REALM_NAMESPACE:?Set the deployed Gno namespace}
+      REALM_RPC: ${REALM_RPC:-https://rpc.onyx.testnets.gno.land}
+      REALM_GNOWEB: ${REALM_GNOWEB:-https://onyx.testnets.gno.land}
+      REALM_CHAIN_ID: ${REALM_CHAIN_ID:-onyx-1}
+      REALM_NETWORK: ${REALM_NETWORK:-Onyx testnet}
+      REALM_ANCHOR_HEIGHT: ${REALM_ANCHOR_HEIGHT:?Set the trusted block height}
+      REALM_ANCHOR_HASH: ${REALM_ANCHOR_HASH:?Set the trusted block hash}
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      dockerfile: ops/web.Dockerfile
+    depends_on:
+      - api
+    restart: unless-stopped
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      REALM_HOST: ${REALM_HOST:?Set the public console host}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      - web
+    restart: unless-stopped
+volumes:
+  database:
+  certificates:

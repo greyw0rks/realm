@@ -1,0 +1,100 @@
+[
+  {
+    "id": "access",
+    "name": "Access Control",
+    "category": "Authorization",
+    "description": "Scoped maintainer and reviewer roles with optional expiry.",
+    "usage": "grant := access.Grant{Role: access.Reviewer, Expires: 0}\nallowed := grant.Allows(access.Reviewer, now)",
+    "dependencies": [
+      "validation"
+    ],
+    "version": "v1"
+  },
+  {
+    "id": "delegation",
+    "name": "Delegation",
+    "category": "Authorization",
+    "description": "Grant a wallet one scoped operation, with a time window and a consumable allowance.",
+    "usage": "grant, ok := delegation.New(actor, \"review-payout\", 50000, now, now+3600)\nupdated, allowed := grant.Spend(actor, \"review-payout\", 20000, now)",
+    "dependencies": [
+      "validation"
+    ],
+    "version": "v1"
+  },
+  {
+    "id": "governance",
+    "name": "Governance",
+    "category": "Governance",
+    "description": "Check quorum and approval thresholds against a fixed electorate.",
+    "usage": "passed := governance.Passes(10, 6, 1, 1, 5000, 6000)",
+    "dependencies": [],
+    "version": "v1"
+  },
+  {
+    "id": "treasury",
+    "name": "Treasury Policy",
+    "category": "Governance",
+    "description": "Cap spending by period and require approvals from distinct wallets.",
+    "usage": "budget, ok := treasury.NewBudget(1000000, 86400, now)\nupdated, authorized := budget.Spend(now, 250000)",
+    "dependencies": [],
+    "version": "v1"
+  },
+  {
+    "id": "timelock",
+    "name": "Timelock",
+    "category": "Governance",
+    "description": "Schedule operations with inclusive opening and exclusive expiry.",
+    "usage": "window, ok := timelock.Schedule(now, 3600, 86400)\nready := window.Ready(now)",
+    "dependencies": [],
+    "version": "v1"
+  },
+  {
+    "id": "escrow",
+    "name": "Escrow Rules",
+    "category": "Payments",
+    "description": "Validate funded milestones and calculate shares that conserve the reward.",
+    "usage": "amount := escrow.Share(1000000, 3, 3)",
+    "dependencies": [],
+    "version": "v1"
+  },
+  {
+    "id": "payments",
+    "name": "Payment Splits",
+    "category": "Payments",
+    "description": "Divide integer balances proportionally with deterministic rounding.",
+    "usage": "shares, ok := payments.Split(1000000, []int64{3, 2, 1})",
+    "dependencies": [],
+    "version": "v1"
+  },
+  {
+    "id": "registry",
+    "name": "Versioned Registry",
+    "category": "Records",
+    "description": "Create issuer-bound attestations and link new versions to the current digest.",
+    "usage": "head, ok := registry.New(\"release\", issuer, digest)\nnext, updated := head.Append(issuer, digest, replacementDigest)",
+    "dependencies": [
+      "validation"
+    ],
+    "version": "v1"
+  },
+  {
+    "id": "contributions",
+    "name": "Contribution Records",
+    "category": "Records",
+    "description": "Validate evidence for accepted work and maintain confirmed payout totals.",
+    "usage": "record, ok := contributions.New(\"realm\", \"review\", contributor, digest, now)\ntotals, recorded := (contributions.Totals{}).Add(250000)",
+    "dependencies": [
+      "validation"
+    ],
+    "version": "v1"
+  },
+  {
+    "id": "validation",
+    "name": "Validation",
+    "category": "Utilities",
+    "description": "Check stable identifiers, SHA-256 digests, and bounded public display text.",
+    "usage": "valid := validation.ID(\"release-4\") && validation.Digest(digest)",
+    "dependencies": [],
+    "version": "v1"
+  }
+]

@@ -1,0 +1,203 @@
+openapi: 3.1.0
+info:
+  title: Realm
+  version: 0.1.0
+servers:
+  - url: /api
+
+paths:
+  /health:
+    get:
+      summary: Read the configured chain and database status
+      responses:
+        '200':
+          description: Chain ID, height, and block anchor
+  /config:
+    get:
+      summary: Read chain settings and contract paths
+      responses:
+        '200':
+          description: Runtime configuration
+  /activity:
+    get:
+      summary: List indexed Realm events and event counts
+      responses:
+        '200':
+          description: Latest events, indexed height range, chain head, and counts by event kind
+  /kit:
+    get:
+      summary: List the built-in Kit catalog and configured package namespace
+      responses:
+        '200':
+          description: Namespace and module descriptions, version, usage, and dependencies
+  /kit/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Read a deployed Kit module
+      responses:
+        '200':
+          description: Package path, Gno source, source digest, and snapshot height
+        '404':
+          description: Module is outside the Kit catalog
+        '502':
+          description: Deployed source is unavailable
+  /projects:
+    get:
+      summary: List project registry records
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Up to 20 project records
+  /projects/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Read a project registry record
+      responses:
+        '200':
+          description: Project, owner, and creation time
+        '404':
+          description: Project unavailable
+  /projects/{id}/receipts:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: List verification receipts for a project
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Up to 20 receipt records
+  /projects/{id}/receipts/{hash}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/Hash'
+    get:
+      summary: Read a verification receipt and its publisher
+      responses:
+        '200':
+          description: Receipt, source digest, package path, publication time, and revocation status
+        '404':
+          description: Receipt unavailable
+  /projects/{id}/treasury:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Read a project vault and its latest payment requests
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Vault policy or null, and up to 20 payments with signing-wallet approvals
+        '502':
+          description: The configured treasury realm could not be queried
+  /bounties:
+    get:
+      summary: List native GNOT bounties
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Up to 20 bounties with monetary amounts in ugnot
+  /bounties/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Read a bounty and its escrow balances
+      responses:
+        '200':
+          description: Bounty, milestone states, and settlement totals
+        '404':
+          description: Bounty unavailable
+  /reports/{hash}:
+    parameters:
+      - $ref: '#/components/parameters/Hash'
+    get:
+      summary: Read a stored Guard report
+      responses:
+        '200':
+          description: Report digest and parsed artifact
+        '404':
+          description: Report unavailable
+  /artifacts/{kind}/{hash}:
+    parameters:
+      - $ref: '#/components/parameters/Hash'
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [report, terms, evidence]
+    get:
+      summary: Download bytes for independent digest verification
+      responses:
+        '200':
+          description: Original bytes of the JSON artifact
+          content:
+            application/json: {}
+        '404':
+          description: Artifact unavailable
+  /guard/scan:
+    post:
+      summary: Scan Gno source and optionally compare the deployment
+      security:
+        - WalletSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target]
+              properties:
+                target:
+                  type: string
+                compare:
+                  type: boolean
+                revision:
+                  type: string
+                repository:
+                  type: string
+                directory:
+                  type: string
+                files:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        '200':
+          description: Stored report and artifact digest
+        '400':
+          description: Invalid source reference
+        '401':
+          description: Wallet session required
+components:
+  parameters:
+    Offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9]([a-z0-9-]{0,46}[a-z0-9])?$'
+    Hash:
+      name: hash
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-f0-9]{64}$'
+  securitySchemes:
+    WalletSession:
+      type: apiKey
+      in: cookie
+      name: realm_session

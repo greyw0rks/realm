@@ -1,0 +1,64 @@
+name: Checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: make test
+      - run: pnpm build
+
+  contracts:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_DB: realm
+          POSTGRES_USER: realm
+          POSTGRES_PASSWORD: fixture
+        options: >-
+          --health-cmd "pg_isready -U realm"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: make toolchain
+      - run: make contracts templates
+      - name: Verify wallet and GNOT flows
+        env:
+          REALM_DATABASE_URL: postgres://realm:fixture@127.0.0.1:5432/realm?sslmode=disable
+          REALM_RPC: http://127.0.0.1:38657
+        run: |
+          go build -o .realm/bin/api ./cmd/api
+          make smoke-chain >"$RUNNER_TEMP/realm-chain.log" 2>&1 &
+          .realm/bin/api >"$RUNNER_TEMP/realm-api.log" 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:7071/api/health >/dev/null; then break; fi
+            sleep 1
+          done
+          make smoke
+      - name: Upload service logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: realm-smoke-logs
+          path: ${{ runner.temp }}/realm-*.log

@@ -1,0 +1,10 @@
+.git
+.atlas
+.realm
+.next
+bin
+node_modules
+**/node_modules
+tsconfig.tsbuildinfo
+.env*
+.vercel

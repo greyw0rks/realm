@@ -1,0 +1,11 @@
+node_modules/
+.next/
+coverage/
+tsconfig.tsbuildinfo
+.env
+.env.local
+.env.*
+.vercel/
+.realm/
+.atlas/
+bin/
