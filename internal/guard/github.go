@@ -33,13 +33,13 @@ func FromGitHubInstallation(ctx context.Context, client *http.Client, in Input, 
 	if !ValidGitHubSource(in.Repository, in.Directory) || !commit.MatchString(in.Revision) {
 		return nil, errors.New("use owner/repository, a 40-character commit SHA, and an optional package directory")
 	}
-	base := "https://api.github.com/repos/" + in.Repository + "/contents/"
-	path := strings.Trim(in.Directory, "/")
-	if path != "" {
-		path += "/"
+	base := "https://api.github.com/repos/" + in.Repository + "/contents"
+	if in.Directory != "" {
+		base += "/" + in.Directory
 	}
+	ref := "?ref=" + url.QueryEscape(in.Revision)
 	var listing []struct{ Name, Type string }
-	if err := githubJSON(ctx, client, base+path+"?ref="+url.QueryEscape(in.Revision), token, &listing); err != nil {
+	if err := githubJSON(ctx, client, base+ref, token, &listing); err != nil {
 		return nil, err
 	}
 	files := map[string]string{}
@@ -52,7 +52,7 @@ func FromGitHubInstallation(ctx context.Context, client *http.Client, in Input, 
 			return nil, errors.New("package has more than 40 Gno source files")
 		}
 		var file struct{ Content, Encoding string }
-		if err := githubJSON(ctx, client, base+path+entry.Name+"?ref="+url.QueryEscape(in.Revision), token, &file); err != nil {
+		if err := githubJSON(ctx, client, base+"/"+entry.Name+ref, token, &file); err != nil {
 			return nil, err
 		}
 		if file.Encoding != "base64" {
@@ -71,6 +71,21 @@ func FromGitHubInstallation(ctx context.Context, client *http.Client, in Input, 
 	return files, nil
 }
 
+type githubStatusError int
+
+func (e githubStatusError) Error() string {
+	return fmt.Sprintf("GitHub returned %d for this repository and revision", e)
+}
+
+func RetryableGitHubError(err error) bool {
+	var status githubStatusError
+	if errors.As(err, &status) {
+		return status == 429 || status >= 500
+	}
+	var transport *url.Error
+	return errors.As(err, &transport)
+}
+
 func githubJSON(ctx context.Context, client *http.Client, endpoint, token string, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
@@ -86,7 +101,10 @@ func githubJSON(ctx context.Context, client *http.Client, endpoint, token string
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("GitHub returned %d for this repository and revision", res.StatusCode)
+		if res.StatusCode == http.StatusForbidden && res.Header.Get("X-RateLimit-Remaining") == "0" {
+			return githubStatusError(http.StatusTooManyRequests)
+		}
+		return githubStatusError(res.StatusCode)
 	}
 	return json.NewDecoder(io.LimitReader(res.Body, 2*1024*1024)).Decode(dst)
 }

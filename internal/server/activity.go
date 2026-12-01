@@ -56,7 +56,7 @@ func (s *Server) indexBatch(ctx context.Context) error {
 	if err := s.store.QueryRow(ctx, `SELECT height FROM realm_event_cursor WHERE anchor=$1`, point.GenesisHash).Scan(&cursor); err != nil {
 		return err
 	}
-	target := min(point.Height, cursor+64)
+	target := min(point.Height, cursor+256)
 	if target <= cursor {
 		return nil
 	}
@@ -66,22 +66,30 @@ func (s *Server) indexBatch(ctx context.Context) error {
 	defer cancel()
 	var fetchErr error
 fetchBlocks:
-	for first := cursor + 1; first <= target; first += 6 {
-		count := int(min(6, target-first+1))
-		results := make([][]eventRecord, count)
-		errs := make([]error, count)
-		var wait sync.WaitGroup
-		for i := range count {
-			wait.Go(func() { results[i], errs[i] = s.blockEvents(fetch, first+int64(i)) })
-		}
-		wait.Wait()
-		for i, rows := range results {
-			if errs[i] != nil {
-				fetchErr = errs[i]
-				break fetchBlocks
+	for page := cursor + 1; page <= target; page += 20 {
+		last := min(page+19, target)
+		nonempty := s.nonemptyBlocks(fetch, page, last)
+		for first := page; first <= last; first += 6 {
+			count := int(min(6, last-first+1))
+			results := make([][]eventRecord, count)
+			errs := make([]error, count)
+			var wait sync.WaitGroup
+			for i := range count {
+				height := first + int64(i)
+				if nonempty != nil && !nonempty[height] {
+					continue
+				}
+				wait.Go(func() { results[i], errs[i] = s.blockEvents(fetch, height) })
 			}
-			events = append(events, rows...)
-			end = first + int64(i)
+			wait.Wait()
+			for i, rows := range results {
+				if errs[i] != nil {
+					fetchErr = errs[i]
+					break fetchBlocks
+				}
+				events = append(events, rows...)
+				end = first + int64(i)
+			}
 		}
 	}
 	if end == cursor {
@@ -116,6 +124,26 @@ fetchBlocks:
 		}
 	}
 	return tx.Commit(ctx)
+}
+
+// A complete metadata page identifies heights that need transaction results.
+// Read the results directly if the RPC cannot provide the entire range.
+func (s *Server) nonemptyBlocks(ctx context.Context, first, last int64) map[int64]bool {
+	data, err := s.Chain.RPC.BlockchainInfo(ctx, first, last)
+	if err != nil || data == nil || int64(len(data.BlockMetas)) != last-first+1 {
+		return nil
+	}
+	heights := make(map[int64]bool, len(data.BlockMetas))
+	for _, meta := range data.BlockMetas {
+		if meta == nil || meta.Header.Height < first || meta.Header.Height > last || meta.Header.NumTxs < 0 {
+			return nil
+		}
+		heights[meta.Header.Height] = meta.Header.NumTxs > 0
+	}
+	if len(heights) != len(data.BlockMetas) {
+		return nil
+	}
+	return heights
 }
 
 // Read the public RPC shape directly so unrelated event types can be skipped
