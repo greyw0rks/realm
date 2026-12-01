@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"crypto/rand"
+	_ "embed"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -15,6 +16,9 @@ import (
 
 type Store struct{ *pgxpool.Pool }
 
+//go:embed release_schema.sql
+var releaseSchema string
+
 func OpenStore(ctx context.Context, databaseURL string) (Store, error) {
 	if databaseURL == "" {
 		return Store{}, errors.New("REALM_DATABASE_URL is required")
@@ -23,7 +27,23 @@ func OpenStore(ctx context.Context, databaseURL string) (Store, error) {
 	if err != nil {
 		return Store{}, err
 	}
-	_, err = pool.Exec(ctx, `
+	if err = migrateStore(ctx, pool); err != nil {
+		pool.Close()
+		return Store{}, fmt.Errorf("initialize Realm schema: %w", err)
+	}
+	return Store{pool}, nil
+}
+
+func migrateStore(ctx context.Context, pool *pgxpool.Pool) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(84320)`); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
 		CREATE TABLE IF NOT EXISTS realm_artifacts (
 			kind text NOT NULL, hash text NOT NULL, body bytea NOT NULL,
 			created_at timestamptz NOT NULL DEFAULT now(),
@@ -64,12 +84,11 @@ func OpenStore(ctx context.Context, databaseURL string) (Store, error) {
 			anchor text NOT NULL, height bigint NOT NULL, tx integer NOT NULL, ordinal integer NOT NULL,
 			kind text NOT NULL, attributes jsonb NOT NULL, PRIMARY KEY (anchor,height,tx,ordinal)
 		);
-	`)
+	`+releaseSchema)
 	if err != nil {
-		pool.Close()
-		return Store{}, fmt.Errorf("initialize Realm schema: %w", err)
+		return err
 	}
-	return Store{pool}, nil
+	return tx.Commit(ctx)
 }
 
 func (s Store) saveArtifact(ctx context.Context, kind string, body []byte) (string, error) {

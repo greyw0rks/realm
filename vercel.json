@@ -1,0 +1,9 @@
+{
+  "framework": "nextjs",
+  "functions": {
+    "api/realm.go": { "maxDuration": 60 }
+  },
+  "rewrites": [
+    { "source": "/api/:endpoint*", "destination": "/api/realm?__realm_route=:endpoint*" }
+  ]
+}

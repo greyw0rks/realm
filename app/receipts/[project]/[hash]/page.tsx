@@ -7,7 +7,7 @@ import { date } from "../../../data";
 
 export const dynamic = "force-dynamic";
 
-const API = process.env.REALM_API_URL || "http://127.0.0.1:7071";
+const API = process.env.REALM_API_URL || process.env.REALM_PUBLIC_ORIGIN || "http://127.0.0.1:7071";
 
 export default async function VerificationPage({ params }: { params: Promise<{ project: string; hash: string }> }) {
   const { project, hash } = await params;

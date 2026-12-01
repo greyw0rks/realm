@@ -2,6 +2,8 @@
 
 Realm is an open-source Gno.land developer console for reusable contracts, reproducible verification, and funded open-source work. Open `/console?workspace=live` to use the configured chain or `/console?workspace=sample` to explore it with example data.
 
+The public console runs on Onyx. Select chain ID `onyx-1` in Adena to connect a wallet. [Open Realm](https://realm-greyw0rks.vercel.app) · [Onyx deployment manifest](deployments/onyx-1.json)
+
 ## Run locally
 
 Requirements include Go 1.25.9 or newer, Node.js 22, pnpm 12, PostgreSQL, Git, and a C compiler for building the Gno toolchain. The local chain uses Gno v1.8.0.
@@ -22,6 +24,8 @@ For a production frontend build, set `REALM_API_URL` before `pnpm build` and `pn
 - **Bounties** funds fixed-price milestones with native GNOT. Contributors commit submission evidence. An authorized reviewer can pay an eligible contributor. Optional arbitration supports a partial payout and refund with a fixed resolution deadline.
 - **Treasury** covers project vaults, native GNOT deposits, payment requests, distinct-wallet approvals, execution delays, and period spending limits. The bounty ledger shows balances and settlements and supports CSV export.
 - **Project boards** let maintainers assign tasks to Gno addresses and reviewers or contributors move them through their permitted stages.
+- **Organizations** manage wallet-bound invitations, owner and admin roles, verified project links, and organization audit history.
+- **Integrations** send signed project events through a durable outbox. Configure the GitHub App to run Guard checks on linked repositories. [Integration setup](docs/integrations.md)
 - **Activity** reads indexed onchain project, receipt, bounty, and governance events. The index records its last completed block in PostgreSQL and resumes there after a restart.
 
 ## Verification
@@ -48,6 +52,6 @@ Set `REALM_OLLAMA_MODEL` to a model installed on your Ollama instance to enable 
 
 ## Shared networks
 
-The [deployment guide](docs/deploy.md) covers namespace staging, source-hash verification, Onyx testnet configuration, and hosting with Docker Compose and HTTPS. Public reports and metadata are content-addressed in PostgreSQL.
+The [deployment guide](docs/deploy.md) covers namespace staging, source verification, Vercel and Neon hosting, Convex worker scheduling, and Docker Compose. Reports and metadata are content-addressed in PostgreSQL.
 
 Review the [release status](docs/release-status.md) for the remaining production release criteria. The chain and public API references are in the [API guide](docs/api.md) and [OpenAPI document](docs/openapi.yaml).

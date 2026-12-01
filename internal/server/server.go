@@ -32,16 +32,21 @@ type Config struct {
 	Treasury       string `json:"treasury"`
 	Assistant      bool   `json:"assistant"`
 	PrivateReports bool   `json:"privateReports"`
+	Webhooks       bool   `json:"webhooks"`
+	GitHubApp      string `json:"githubApp"`
 }
 
 type Server struct {
-	Chain     gnochain.Chain
-	Config    Config
-	store     Store
-	origin    string
-	scans     chan struct{}
-	client    *http.Client
-	Assistant *Assistant
+	Chain       gnochain.Chain
+	Config      Config
+	store       Store
+	origin      string
+	scans       chan struct{}
+	client      *http.Client
+	Assistant   *Assistant
+	workerToken string
+	hooks       *webhookSender
+	github      *githubApp
 }
 
 func New(chain gnochain.Chain, config Config, db Store, origin string, client *http.Client) *Server {
@@ -53,9 +58,25 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/config", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, s.Config) })
 	mux.HandleFunc("GET /api/health", s.health)
+	mux.HandleFunc("POST /api/internal/tick", s.workerTick)
 	mux.HandleFunc("GET /api/activity", s.activity)
 	mux.HandleFunc("GET /api/kit", s.kitCatalog)
 	mux.HandleFunc("GET /api/kit/{id}", s.kitModule)
+	mux.HandleFunc("GET /api/organizations", s.organizations)
+	mux.HandleFunc("POST /api/organizations", s.createOrganization)
+	mux.HandleFunc("GET /api/organizations/{id}", s.organization)
+	mux.HandleFunc("POST /api/organizations/accept", s.acceptOrgInvite)
+	mux.HandleFunc("POST /api/organizations/{id}/invites", s.issueOrgInvite)
+	mux.HandleFunc("POST /api/organizations/{id}/members/{wallet}", s.changeOrgMember)
+	mux.HandleFunc("POST /api/organizations/{id}/projects/{project}", s.changeOrgProject)
+	mux.HandleFunc("GET /api/projects/{id}/webhooks", s.projectWebhooks)
+	mux.HandleFunc("POST /api/projects/{id}/webhooks", s.createWebhook)
+	mux.HandleFunc("POST /api/projects/{id}/webhooks/{hook}/revoke", s.revokeWebhook)
+	mux.HandleFunc("GET /api/projects/{id}/github", s.githubConnection)
+	mux.HandleFunc("POST /api/projects/{id}/github/start", s.startGitHubConnection)
+	mux.HandleFunc("POST /api/projects/{id}/github/activate", s.activateGitHubConnection)
+	mux.HandleFunc("POST /api/projects/{id}/github/disconnect", s.disconnectGitHub)
+	mux.HandleFunc("POST /api/github/events", s.githubEvent)
 	mux.HandleFunc("GET /api/projects", s.list(s.Config.Project))
 	mux.HandleFunc("GET /api/projects/{id}", s.single(s.Config.Project))
 	mux.HandleFunc("GET /api/projects/{id}/access", s.access)

@@ -216,6 +216,47 @@ func TestLocalRealmWorkflow(t *testing.T) {
 	owner.call(t, true, config.Bounties, "Fund", "2000000ugnot", project, bounty, "Add permission tests", terms.Hash, deadline, "2", arbiter.address.String())
 	contributorAPI := makeAPI()
 	signInSmoke(t, contributorAPI, contributor)
+	org := "organizations/" + project
+	api.request(t, "POST", "organizations", map[string]string{"id": project, "name": "Smoke team"}, 200)
+	contributorAPI.request(t, "GET", org, nil, 404)
+	api.request(t, "POST", org+"/projects/"+project, map[string]bool{"attached": true}, 200)
+	invite := decodeSmoke[struct{ Token string }](t, api.request(t, "POST", org+"/invites",
+		map[string]string{"wallet": contributor.address.String(), "role": "member"}, 200))
+	api.request(t, "POST", "organizations/accept", map[string]string{"token": invite.Token}, 404)
+	contributorAPI.request(t, "POST", "organizations/accept", map[string]string{"token": invite.Token}, 200)
+	contributorAPI.request(t, "POST", "organizations/accept", map[string]string{"token": invite.Token}, 404)
+	contributorAPI.request(t, "POST", org+"/invites", map[string]string{"wallet": arbiter.address.String(), "role": "member"}, 403)
+	api.request(t, "POST", org+"/members/"+contributor.address.String(), map[string]string{"role": "admin"}, 200)
+	contributorAPI.request(t, "POST", org+"/invites", map[string]string{"wallet": arbiter.address.String(), "role": "admin"}, 403)
+	teams := decodeSmoke[[]struct{ ID, Role string }](t, contributorAPI.request(t, "GET", "organizations", nil, 200))
+	found := false
+	for _, team := range teams {
+		found = found || team.Role == "admin" && team.ID == project
+	}
+	if !found {
+		t.Fatalf("unexpected organization listing: %+v", teams)
+	}
+	settings := decodeSmoke[struct {
+		Projects []string
+		Audit    []json.RawMessage
+	}](t, api.request(t, "GET", org, nil, 200))
+	if len(settings.Projects) != 1 || settings.Projects[0] != project || len(settings.Audit) < 5 {
+		t.Fatalf("unexpected organization project or audit record: %+v", settings)
+	}
+	t.Log("verified organization invites, replay prevention, roles, project linkage, and audit")
+
+	hookPath := "projects/" + project + "/webhooks"
+	var hook struct{ ID, SigningKey string }
+	if config.Webhooks {
+		contributorAPI.request(t, "POST", hookPath, map[string]string{"url": "https://receiver.realm.invalid/events"}, 403)
+		api.request(t, "POST", hookPath, map[string]string{"url": "https://127.0.0.1/api"}, 400)
+		hook = decodeSmoke[struct{ ID, SigningKey string }](t, api.request(t, "POST", hookPath,
+			map[string]string{"url": "https://receiver.realm.invalid/events"}, 200))
+		hooks := api.request(t, "GET", hookPath, nil, 200)
+		if len(hook.ID) != 64 || len(hook.SigningKey) != 64 || bytes.Contains(hooks, []byte(hook.SigningKey)) {
+			t.Fatal("webhook key must be returned once")
+		}
+	}
 	privateScan := decodeSmoke[struct{ Hash, Visibility string }](t, api.request(t, "POST", "guard/scan", map[string]any{
 		"target": "gno.land/p/" + config.Namespace + "/private_example/v1", "visibility": "private",
 		"files": map[string]string{"private_example.gno": "package private_example\n\n// " + project + "\nfunc Version() int { return 1 }\n"},
@@ -335,4 +376,18 @@ func TestLocalRealmWorkflow(t *testing.T) {
 		t.Fatalf("unexpected treasury accounting: %+v", summary)
 	}
 	t.Log("verified project vault configuration, distinct wallet approvals, native GNOT payout, and period budget")
+	if hook.ID != "" {
+		signInSmoke(t, api, owner)
+		for attempt := 0; ; attempt++ {
+			if bytes.Contains(api.request(t, "GET", hookPath, nil, 200), []byte("VaultPaymentExecuted")) {
+				break
+			}
+			if attempt == 15 {
+				t.Fatal("payment event never reached the webhook outbox")
+			}
+			time.Sleep(time.Second)
+		}
+		api.request(t, "POST", hookPath+"/"+hook.ID+"/revoke", map[string]string{}, 200)
+		t.Log("verified webhook subscription, event queue, key handling and revocation")
+	}
 }

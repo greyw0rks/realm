@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -55,17 +56,36 @@ func (s *Server) indexBatch(ctx context.Context) error {
 	if err := s.store.QueryRow(ctx, `SELECT height FROM realm_event_cursor WHERE anchor=$1`, point.GenesisHash).Scan(&cursor); err != nil {
 		return err
 	}
-	end := min(point.Height, cursor+128)
-	if end <= cursor {
+	target := min(point.Height, cursor+64)
+	if target <= cursor {
 		return nil
 	}
 	events := make([]eventRecord, 0)
-	for h := cursor + 1; h <= end; h++ {
-		rows, err := s.blockEvents(ctx, h)
-		if err != nil {
-			return err
+	end := cursor
+	fetch, cancel := context.WithTimeout(ctx, 9*time.Second)
+	defer cancel()
+	var fetchErr error
+fetchBlocks:
+	for first := cursor + 1; first <= target; first += 6 {
+		count := int(min(6, target-first+1))
+		results := make([][]eventRecord, count)
+		errs := make([]error, count)
+		var wait sync.WaitGroup
+		for i := range count {
+			wait.Go(func() { results[i], errs[i] = s.blockEvents(fetch, first+int64(i)) })
 		}
-		events = append(events, rows...)
+		wait.Wait()
+		for i, rows := range results {
+			if errs[i] != nil {
+				fetchErr = errs[i]
+				break fetchBlocks
+			}
+			events = append(events, rows...)
+			end = first + int64(i)
+		}
+	}
+	if end == cursor {
+		return fetchErr
 	}
 	// Recheck chain identity to keep records from a reset local node from
 	// entering the previous chain instance's event stream.
@@ -89,6 +109,9 @@ func (s *Server) indexBatch(ctx context.Context) error {
 		_, err := tx.Exec(ctx, `INSERT INTO realm_events(anchor,height,tx,ordinal,kind,attributes)
 			VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, point.GenesisHash, event.Height, event.Tx, event.Index, event.Kind, event.Attributes)
 		if err != nil {
+			return err
+		}
+		if err = s.enqueueProjectHook(ctx, tx, point.GenesisHash, event); err != nil {
 			return err
 		}
 	}

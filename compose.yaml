@@ -28,6 +28,11 @@ services:
       REALM_NETWORK: ${REALM_NETWORK:-Onyx testnet}
       REALM_ANCHOR_HEIGHT: ${REALM_ANCHOR_HEIGHT:?Set the trusted block height}
       REALM_ANCHOR_HASH: ${REALM_ANCHOR_HASH:?Set the trusted block hash}
+      REALM_WEBHOOK_KEY: ${REALM_WEBHOOK_KEY:-}
+      REALM_GITHUB_APP_ID: ${REALM_GITHUB_APP_ID:-}
+      REALM_GITHUB_APP_SLUG: ${REALM_GITHUB_APP_SLUG:-}
+      REALM_GITHUB_PRIVATE_KEY: ${REALM_GITHUB_PRIVATE_KEY:-}
+      REALM_GITHUB_WEBHOOK_SECRET: ${REALM_GITHUB_WEBHOOK_SECRET:-}
     depends_on:
       database:
         condition: service_healthy

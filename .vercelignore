@@ -1,0 +1,9 @@
+.git
+.atlas
+.realm
+.next
+node_modules
+coverage
+bin
+.env*
+ops/scheduler

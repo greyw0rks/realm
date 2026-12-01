@@ -5,6 +5,7 @@ const config: NextConfig = {
   devIndicators: false,
   output: process.env.REALM_STANDALONE === "1" ? "standalone" : undefined,
   async rewrites() {
+    if (process.env.VERCEL === "1" && !process.env.REALM_API_URL) return [];
     return [{
       source: "/api/:path*",
       destination: (process.env.REALM_API_URL || "http://127.0.0.1:7071") + "/api/:path*",

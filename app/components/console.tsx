@@ -5,6 +5,7 @@ import { ArrowUpRight, Bell, Search, Settings2, Wallet, X } from "lucide-react";
 import { Dashboard, IconButton } from "./dashboard";
 import { BountyView } from "./bounties";
 import { GuardView, KitView, ProjectView, SettingsView, TreasuryView } from "./views";
+import { Organizations } from "./organizations";
 import { Wordmark } from "./wordmark";
 import type { Bounty, Config, Page, Project, Receipt } from "../data";
 import { bounties as exampleBounties, consolePages as pages, projects as exampleProjects, short } from "../data";
@@ -163,7 +164,8 @@ export function Console() {
       {notice && <div className={"notice " + (notice.error ? "error" : "ok")} role={notice.error ? "alert" : "status"}>{notice.text}</div>}
       {view.page === "overview" && <Dashboard sample={sample} projects={projects} bounties={bounties} receipts={receipts}
         selected={selected} config={config} go={go} select={id => { setReceipts([]); setSelectedID(id); }} />}
-      {view.page === "projects" && <ProjectView workspace={workspace} items={projects} action={view.action} select={id => { setReceipts([]); setSelectedID(id); }} nextPage={sample ? undefined : async () => {
+      {view.page === "projects" && view.action === "organizations" && <Organizations key={address} workspace={workspace} />}
+      {view.page === "projects" && view.action !== "organizations" && <ProjectView workspace={workspace} items={projects} action={view.action} select={id => { setReceipts([]); setSelectedID(id); }} nextPage={sample ? undefined : async () => {
         const next = await request<Project[]>("projects?offset=" + liveProjects.length);
         setLiveProjects(items => [...items, ...next.filter(item => !items.some(prev => prev.id === item.id))]);
         return next.length ? "Loaded more projects." : "All projects are shown.";

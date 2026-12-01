@@ -9,6 +9,8 @@ The console forwards `/api/*` to the Go service. List endpoints return up to 20 
 | `GET /api/activity` | Indexed events, counts, indexed block range, and current chain head |
 | `GET /api/kit` | Built-in Kit metadata and its configured namespace |
 | `GET /api/kit/{id}` | Deployed source, SHA-256 source fingerprint, package path, and block height |
+| `GET /api/organizations` | Organizations visible to the signed-in wallet |
+| `GET /api/organizations/{id}` | Membership, project links, and activity visible to this role |
 | `GET /api/projects` | Registered projects |
 | `GET /api/projects/{id}` | Project ownership record |
 | `GET /api/projects/{id}/access?address={wallet}` | Current onchain role |
@@ -18,6 +20,8 @@ The console forwards `/api/*` to the Go service. List endpoints return up to 20 
 | `GET /api/projects/{id}/proposals` | Governance proposals and ballot totals |
 | `GET /api/projects/{id}/voters` | Current electorate |
 | `GET /api/projects/{id}/treasury` | Public vault policy and up to 20 payment requests at one block height |
+| `GET /api/projects/{id}/webhooks` | Webhook subscriptions and delivery history for project maintainers |
+| `GET /api/projects/{id}/github` | Connected repository and recent check jobs for project maintainers |
 | `GET /api/bounties` | Bounty metadata and settlement totals in ugnot |
 | `GET /api/bounties/{id}` | Bounty and milestone states |
 | `GET /api/bounties/{id}/submissions?milestone=1` | Submission evidence references |
@@ -35,5 +39,9 @@ A project treasury returns `vault: null` before the owner configures one. The va
 Use `GET /api/projects/{id}/tasks` to list tasks visible to the wallet. Maintainers create tasks with `POST /api/projects/{id}/tasks`. Move an existing task with `POST /api/projects/{id}/tasks/{task}` and provide its current `version` and desired `stage`. Updates with a stale version return HTTP 409.
 
 When the operator enables a model, `POST /api/guard/assistant` accepts a stored public report `hash` and an `intent` of `summary`, `remediation`, or `tests`.
+
+Create an organization with `POST /api/organizations` and `id` and `name`. Issue invitations at `POST /api/organizations/{id}/invites` with `wallet` and `role`. The invited wallet accepts at `POST /api/organizations/accept` with `token`. Update a member at `POST /api/organizations/{id}/members/{wallet}` with `role` set to `member`, `admin`, `owner`, or `remove`. Link or unlink a project at `POST /api/organizations/{id}/projects/{project}` using the boolean `attached`.
+
+Install a project webhook at `POST /api/projects/{id}/webhooks` with `url` and revoke it at `POST /api/projects/{id}/webhooks/{hook}/revoke` with an empty object. GitHub connection endpoints end in `/github/start`, `/github/activate`, and `/github/disconnect`. The start request accepts `repository`, `directory`, and `target`. Activation uses the decimal installation ID as the string `installation`. [Integrations guide](integrations.md)
 
 Source check results describe specific Gno patterns and include remediation ideas. Deployments are compared using the bytes returned by `vm/qfile`. Gno standard libraries and offchain source outside the submitted package are outside the dependency snapshot.

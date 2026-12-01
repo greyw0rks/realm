@@ -47,6 +47,7 @@ jobs:
         env:
           REALM_DATABASE_URL: postgres://realm:fixture@127.0.0.1:5432/realm?sslmode=disable
           REALM_RPC: http://127.0.0.1:38657
+          REALM_WEBHOOK_KEY: "1111111111111111111111111111111111111111111111111111111111111111"
         run: |
           go build -o .realm/bin/api ./cmd/api
           make smoke-chain >"$RUNNER_TEMP/realm-chain.log" 2>&1 &

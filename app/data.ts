@@ -13,6 +13,7 @@ export type Submission = { contributor: string; evidence: string };
 export type Config = {
   chainId: string; network: string; rpc: string; web: string; namespace?: string;
   project: string; verify: string; bounties: string; governance: string; treasury: string; assistant: boolean; privateReports?: boolean;
+  webhooks?: boolean; githubApp?: string;
 };
 export type Package = typeof catalog[number];
 export type Finding = { rule: string; severity: string; file: string; line: number; message: string; remediation: string };

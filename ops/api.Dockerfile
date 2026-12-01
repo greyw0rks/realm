@@ -4,6 +4,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
+COPY realmapp ./realmapp
 COPY kit ./kit
 COPY sdk ./sdk
 RUN CGO_ENABLED=0 go build -trimpath -o /out/api ./cmd/api

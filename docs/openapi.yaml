@@ -42,6 +42,50 @@ paths:
           description: Module is outside the Kit catalog
         '502':
           description: Deployed source is unavailable
+  /organizations:
+    get:
+      summary: List organizations for the current wallet
+      security:
+        - WalletSession: []
+      parameters:
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Organizations and the wallet's role
+    post:
+      summary: Create an organization
+      security:
+        - WalletSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, name]
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+                  maxLength: 80
+      responses:
+        '200':
+          description: Registered organization ID
+        '409':
+          description: Organization ID already in use
+  /organizations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Read organization membership, linked projects, and role-scoped audit history
+      security:
+        - WalletSession: []
+      responses:
+        '200':
+          description: Organization details
+        '404':
+          description: Organization unavailable to this wallet
   /projects:
     get:
       summary: List project registry records
@@ -93,6 +137,73 @@ paths:
           description: Vault policy or null, and up to 20 payments with signing-wallet approvals
         '502':
           description: The configured treasury realm could not be queried
+  /projects/{id}/webhooks:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Read project webhook subscriptions and recent deliveries
+      security:
+        - WalletSession: []
+      responses:
+        '200':
+          description: Subscriptions and delivery status
+        '403':
+          description: Project maintainer required
+    post:
+      summary: Subscribe a public HTTPS receiver to project events
+      security:
+        - WalletSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  format: uri
+      responses:
+        '200':
+          description: Subscription ID and one-time signing key
+        '403':
+          description: Project maintainer required
+  /projects/{id}/github:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      summary: Read the repository connection and recent Guard checks
+      security:
+        - WalletSession: []
+      responses:
+        '200':
+          description: Repository connection and check status
+        '403':
+          description: Project maintainer required
+  /github/events:
+    post:
+      summary: Accept an authenticated GitHub App event
+      parameters:
+        - name: X-Hub-Signature-256
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-GitHub-Event
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-GitHub-Delivery
+          in: header
+          schema:
+            type: string
+      responses:
+        '202':
+          description: Delivery accepted for the configured repository
+        '401':
+          description: Invalid webhook signature
   /bounties:
     get:
       summary: List native GNOT bounties

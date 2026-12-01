@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Activity, ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, Boxes, Code2, Coins, FolderGit2, GitBranch,
-  Globe, Plus, ScanLine, Settings2, ShieldCheck, UserCog, Wallet,
+  Globe, Plus, ScanLine, Settings2, ShieldCheck, UserCog, Users, Wallet,
 } from "lucide-react";
 import type { Bounty, Page, Project, Receipt, Scan } from "../data";
 import { date, gnot, packagePath, packages, sampleActivity, short, slug } from "../data";
@@ -13,6 +13,7 @@ import { Governance } from "./governance";
 import { ProjectBoard } from "./board";
 import { ChainActivity } from "./chain-activity";
 import { ProjectVault } from "./treasury";
+import { ProjectIntegrations } from "./integrations";
 
 export function ProjectView({ workspace, items, action, select, nextPage }: {
   workspace: Workspace; items: Project[]; action: string; select: (id: string) => void; nextPage?: () => Promise<string>;
@@ -21,6 +22,7 @@ export function ProjectView({ workspace, items, action, select, nextPage }: {
   const { selected, address, sample, busy, go, run, tx } = workspace;
   return <>
     <ViewHeader title="Projects" subtitle="Manage workspace ownership and project roles.">
+      <button className="pill" onClick={() => go("projects", "organizations")}><Users /> Organizations</button>
       <button className="pill primary" onClick={() => go("projects", action === "new" ? "" : "new")}><Plus /> New project</button>
     </ViewHeader>
     <SampleNotice workspace={workspace} />
@@ -62,6 +64,7 @@ export function ProjectView({ workspace, items, action, select, nextPage }: {
             <button className="pill" onClick={() => go("guard")}><ShieldCheck /> Verification</button>
             <button className="pill" onClick={() => go("projects", action === "governance" ? "" : "governance")}>Governance</button>
             <button className="pill" onClick={() => go("projects", action === "board" ? "" : "board")}>Project board</button>
+            {!sample && <button className="pill" onClick={() => go("projects", action === "integrations" ? "" : "integrations")}><GitBranch /> Integrations</button>}
             {workspace.config && !sample && <a className="pill" href={workspace.config.web + "/" + workspace.config.project.split("/").slice(1).join("/") + ":" + selected.id} target="_blank" rel="noreferrer">gnoweb <ArrowUpRight /></a>}
           </div>
         </section>}
@@ -87,6 +90,7 @@ export function ProjectView({ workspace, items, action, select, nextPage }: {
       </div>
     </div>
     {selected && action === "board" && <ProjectBoard key={selected.id + address} workspace={workspace} />}
+    {selected && action === "integrations" && <ProjectIntegrations key={selected.id + address} workspace={workspace} project={selected} />}
   </>;
 }
 

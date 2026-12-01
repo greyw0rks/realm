@@ -1,0 +1,216 @@
+{
+  "chainId": "onyx-1",
+  "namespace": "g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm",
+  "rpc": "https://rpc.onyx.testnets.gno.land",
+  "anchorHeight": 1546058,
+  "anchorHash": "be4ca331ad0bbe8c6df8506fd18a7281a7a909715aa606432b85b78412be5285",
+  "packages": [
+    {
+      "path": "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/validation/v1",
+      "directory": "p/validation",
+      "sourceHash": "af18f251f8c351e6e666a7b5fb7f39138bdaebabd08d6c1f0fa3720c5f30ec55",
+      "dependencies": [],
+      "txHash": "1eac8a997defba3009c251930fd52f9ab7cc43ae97b90a96a46dd7481da676d8",
+      "height": 1546060,
+      "status": "verified",
+      "transactionHeight": 1546060,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/access/v1",
+      "directory": "p/access",
+      "sourceHash": "ed4d2d81efd114dab727dbaa2199c9cd19256e6f7fb73d84296649cf64a430da",
+      "dependencies": [
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/validation/v1"
+      ],
+      "txHash": "d6ceaffeed3ad19cd088de45edcbccd001f9faf7a990c0284529966563ac5f85",
+      "height": 1546073,
+      "status": "verified",
+      "transactionHeight": 1546073,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/contributions/v1",
+      "directory": "p/contributions",
+      "sourceHash": "0385b1dfb998cdb46795411f2fc97a6554fe7819d3f63e7760fe3a566e2c7ae4",
+      "dependencies": [
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/validation/v1"
+      ],
+      "txHash": "4e4e500c9e763a2514cbce1087008674f524298ec9a23d1a4d325fe916825e3d",
+      "height": 1546089,
+      "status": "verified",
+      "transactionHeight": 1546089,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/delegation/v1",
+      "directory": "p/delegation",
+      "sourceHash": "871f6bab55e58c14d1c4888cb6a7ebd8791a671794802f8be32f022ed6b8b873",
+      "dependencies": [
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/validation/v1"
+      ],
+      "txHash": "4f897b590727202692f4bd7e088ce4fe2cbed42a5026c3141a858af0f7d6c2a0",
+      "height": 1546101,
+      "status": "verified",
+      "transactionHeight": 1546101,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/escrow/v1",
+      "directory": "p/escrow",
+      "sourceHash": "d3da3dcb44c7b67488a08e437e6690a6d39624faf048da077de050a934892345",
+      "dependencies": [],
+      "txHash": "7dccf93c84d5881e4ec2286022696129046fd911ab51c15509268721d8aeaf2f",
+      "height": 1546114,
+      "status": "verified",
+      "transactionHeight": 1546114,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/governance/v1",
+      "directory": "p/governance",
+      "sourceHash": "7f39deba68cf0144b376a9af8c8df905f7c32288dd3a97b14ba3de69eb2a73e2",
+      "dependencies": [],
+      "txHash": "97e60fa06d067b524f510326edb654bce003baba4ab31f019f67fd43a699b932",
+      "height": 1546124,
+      "status": "verified",
+      "transactionHeight": 1546124,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/payments/v1",
+      "directory": "p/payments",
+      "sourceHash": "f5b9882b49658bbc74d912a96570e7688466126e4e32b6cfd115e8e8c99282fb",
+      "dependencies": [],
+      "txHash": "4b6928e5d400138beef95c30bcc9170018ed3c1015f0fa553075355bf4962824",
+      "height": 1546134,
+      "status": "verified",
+      "transactionHeight": 1546134,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/registry/v1",
+      "directory": "p/registry",
+      "sourceHash": "10aba33695fb46681ae31346cbe7ca47d82005df05b6b050cda00fc50e2f7b8f",
+      "dependencies": [
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/validation/v1"
+      ],
+      "txHash": "05b9a4d945dd36fd0f8c2620032286a5c08f17eb11ab3de0c2e9f637561ad415",
+      "height": 1546147,
+      "status": "verified",
+      "transactionHeight": 1546147,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/timelock/v1",
+      "directory": "p/timelock",
+      "sourceHash": "2a87b6c510e3d2e78d2d10c077cbb9efceddbc5ad0bbaf2b4836d9d1afb23017",
+      "dependencies": [],
+      "txHash": "df49a205cac63f824ab7f6b58c8c0d1a6639e3bc7e3bcddd895db6520bf8aa7f",
+      "height": 1546161,
+      "status": "verified",
+      "transactionHeight": 1546161,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/treasury/v1",
+      "directory": "p/treasury",
+      "sourceHash": "87037494001bc8f8b4c660c8869ab5ceab7d91c99288aee95bcdfd7997a8769d",
+      "dependencies": [],
+      "txHash": "4d6c40b49cb0ac70506adc90e0180a4e24b0fe18a67247b2a27db82337bf50cc",
+      "height": 1546171,
+      "status": "verified",
+      "transactionHeight": 1546171,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/r/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/project/v1",
+      "directory": "r/project",
+      "sourceHash": "844ed5bc0df93c986b2d9c3a28456b97df978a2a6af397a5908d086b7be38fbc",
+      "dependencies": [
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/access/v1"
+      ],
+      "txHash": "a120f2a78e43200637e612c35df6dd881dda3c967a63e6f46a87a8d4e0bfd437",
+      "height": 1546181,
+      "status": "verified",
+      "transactionHeight": 1546181,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/r/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/bounties/v1",
+      "directory": "r/bounties",
+      "sourceHash": "b195bb00b20fd05779d67d647b65fe4337d4e10f0da1e8f1723a3156fee8e916",
+      "dependencies": [
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/access/v1",
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/escrow/v1",
+        "gno.land/r/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/project/v1"
+      ],
+      "txHash": "60f83c46a30690861ba8aa7f73445bce5f302a84652b1c7bfd6221bc5cbe38b8",
+      "height": 1546195,
+      "status": "verified",
+      "transactionHeight": 1546195,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/r/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/governance/v1",
+      "directory": "r/governance",
+      "sourceHash": "8320e5f43612da10318232e697090d5f33fbf74b241c68843bc014bc3e1ef766",
+      "dependencies": [
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/access/v1",
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/governance/v1",
+        "gno.land/r/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/project/v1"
+      ],
+      "txHash": "7c1b81ebca7464a06459d0185c5514008058de149ce6bb73a3aa9fbf558c6295",
+      "height": 1546204,
+      "status": "verified",
+      "transactionHeight": 1546204,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/r/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/treasury/v1",
+      "directory": "r/treasury",
+      "sourceHash": "22659d36607c047937a2d2d713b8c47c1adce36d2f5b4410b47684903bbccf3f",
+      "dependencies": [
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/access/v1",
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/escrow/v1",
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/timelock/v1",
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/treasury/v1",
+        "gno.land/r/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/project/v1"
+      ],
+      "txHash": "d56f2dff32feca958bc19a95bcb893dce2d0cb307f2a39840fd07518d716d9d8",
+      "height": 1546219,
+      "status": "verified",
+      "transactionHeight": 1546219,
+      "transactionIndex": 0
+    },
+    {
+      "path": "gno.land/r/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/verify/v1",
+      "directory": "r/verify",
+      "sourceHash": "6fbd107d9900e00560328e9654326640203947f16f500124ffb7ab36e51dca86",
+      "dependencies": [
+        "gno.land/p/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/access/v1",
+        "gno.land/r/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/project/v1"
+      ],
+      "txHash": "25bac6c800d32e6153e3842b77b3b84c18c8fc1262e415f07d6e33373eda3a34",
+      "height": 1546231,
+      "status": "verified",
+      "transactionHeight": 1546231,
+      "transactionIndex": 0
+    }
+  ],
+  "project": {
+    "id": "realm",
+    "txHash": "49fa0eeaefbde60e5d21aa852e20f45cc5b70d778b8a3f8df0f7e05d32be2407",
+    "transactionHeight": 1546317,
+    "transactionIndex": 0
+  },
+  "verification": {
+    "project": "realm",
+    "reportHash": "e22bc010fd7a43daa5d84ae2088cc298a95cafbec641d1b647a5c50cfc0d41ba",
+    "target": "gno.land/r/g1asfwry7jqdv5ae5xdm0aduxmn8e6vg7nhdz4qz/realm/project/v1",
+    "sourceHash": "844ed5bc0df93c986b2d9c3a28456b97df978a2a6af397a5908d086b7be38fbc",
+    "txHash": "64351f8dfbc1b6530bc98ab2e62b7982e95861cc85c959a6c8ca013f29de0a59",
+    "transactionHeight": 1546465,
+    "transactionIndex": 0
+  }
+}

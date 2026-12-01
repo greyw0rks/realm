@@ -20,10 +20,17 @@ var commit = regexp.MustCompile(`^[a-f0-9]{40}$`)
 var directoryName = regexp.MustCompile(`^[a-zA-Z0-9_.-]+(/[a-zA-Z0-9_.-]+)*$`)
 
 func FromGitHub(ctx context.Context, client *http.Client, in Input) (map[string]string, error) {
-	if !repositoryName.MatchString(in.Repository) || !commit.MatchString(in.Revision) ||
-		len(in.Repository) > 120 || len(in.Directory) > 256 ||
-		(in.Directory != "" && !directoryName.MatchString(in.Directory)) ||
-		strings.Contains(in.Repository+in.Directory, "..") {
+	return FromGitHubInstallation(ctx, client, in, "")
+}
+
+func ValidGitHubSource(repository, directory string) bool {
+	return repositoryName.MatchString(repository) && len(repository) <= 120 && len(directory) <= 256 &&
+		(directory == "" || directoryName.MatchString(directory)) && !strings.Contains(repository+directory, "..") &&
+		!strings.Contains("/"+repository+"/"+directory+"/", "/./")
+}
+
+func FromGitHubInstallation(ctx context.Context, client *http.Client, in Input, token string) (map[string]string, error) {
+	if !ValidGitHubSource(in.Repository, in.Directory) || !commit.MatchString(in.Revision) {
 		return nil, errors.New("use owner/repository, a 40-character commit SHA, and an optional package directory")
 	}
 	base := "https://api.github.com/repos/" + in.Repository + "/contents/"
@@ -32,7 +39,7 @@ func FromGitHub(ctx context.Context, client *http.Client, in Input) (map[string]
 		path += "/"
 	}
 	var listing []struct{ Name, Type string }
-	if err := githubJSON(ctx, client, base+path+"?ref="+url.QueryEscape(in.Revision), &listing); err != nil {
+	if err := githubJSON(ctx, client, base+path+"?ref="+url.QueryEscape(in.Revision), token, &listing); err != nil {
 		return nil, err
 	}
 	files := map[string]string{}
@@ -45,7 +52,7 @@ func FromGitHub(ctx context.Context, client *http.Client, in Input) (map[string]
 			return nil, errors.New("package has more than 40 Gno source files")
 		}
 		var file struct{ Content, Encoding string }
-		if err := githubJSON(ctx, client, base+path+entry.Name+"?ref="+url.QueryEscape(in.Revision), &file); err != nil {
+		if err := githubJSON(ctx, client, base+path+entry.Name+"?ref="+url.QueryEscape(in.Revision), token, &file); err != nil {
 			return nil, err
 		}
 		if file.Encoding != "base64" {
@@ -64,19 +71,22 @@ func FromGitHub(ctx context.Context, client *http.Client, in Input) (map[string]
 	return files, nil
 }
 
-func githubJSON(ctx context.Context, client *http.Client, endpoint string, dst any) error {
+func githubJSON(ctx context.Context, client *http.Client, endpoint, token string, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 	res, err := client.Do(req)
 	if err != nil {
 		return err
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("GitHub returned %d for this public repository and revision", res.StatusCode)
+		return fmt.Errorf("GitHub returned %d for this repository and revision", res.StatusCode)
 	}
 	return json.NewDecoder(io.LimitReader(res.Body, 2*1024*1024)).Decode(dst)
 }
