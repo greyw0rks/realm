@@ -9,7 +9,7 @@ export GNOROOT="$gno_root"
 
 fixtures=$(REALM_EMIT_SMOKE_ACCOUNTS=1 go test -count=1 -v ./internal/server -run '^TestLocalWalletAddresses$')
 mapfile -t wallets < <(printf '%s\n' "$fixtures" | awk '/FIXTURE g1/ {print $NF}')
-if [[ `${#wallets[@]}` != 3 ]]; then
+if (( ${#wallets[@]} != 3 )); then
   printf '%s\n' "$fixtures" >&2
   exit 1
 fi

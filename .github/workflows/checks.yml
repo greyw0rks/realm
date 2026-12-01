@@ -50,11 +50,22 @@ jobs:
         run: |
           go build -o .realm/bin/api ./cmd/api
           make smoke-chain >"$RUNNER_TEMP/realm-chain.log" 2>&1 &
+          chain_pid=$!
           .realm/bin/api >"$RUNNER_TEMP/realm-api.log" 2>&1 &
+          api_pid=$!
+          ready=0
           for attempt in {1..60}; do
-            if curl --fail --silent --max-time 2 http://127.0.0.1:7071/api/health >/dev/null; then break; fi
+            if curl --fail --silent --max-time 2 http://127.0.0.1:7071/api/health >/dev/null; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$chain_pid" "$api_pid" 2>/dev/null; then break; fi
             sleep 1
           done
+          if (( !ready )); then
+            tail -40 "$RUNNER_TEMP/realm-chain.log" "$RUNNER_TEMP/realm-api.log"
+            exit 1
+          fi
           make smoke
       - name: Upload service logs on failure
         if: failure()

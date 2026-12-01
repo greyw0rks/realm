@@ -250,21 +250,19 @@ code, pre { font-family: ui-monospace, "Cascadia Code", monospace; }
 .pill:hover { background: #f0e6d9; }
 .pill.primary { background: #211a17; color: #fff9ef; border-color: #211a17; }
 .pill.primary:hover { background: #463129; }
-.field { display: grid; gap: 4px; margin: 0 0 11px; min-width: 0; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0 0 11px; min-width: 0; }
 .field > span { font-size: 0.83rem; font-weight: 650; }
 .field > small { color: var(--muted); }
 input, textarea, select {
   width: 100%; background: #fffdf6; border: 1px solid #ded2c3; padding: 9px 11px; border-radius: 10px; min-height: 39px;
-  font-size: 0.87rem;
+  min-width: 0; font-size: 0.87rem;
 }
 input::placeholder, textarea::placeholder { color: #74665c; }
 textarea { resize: vertical; }
 textarea.source-input { font-family: ui-monospace, monospace; min-height: 155px; font-size: 0.8rem; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.vault-forms .field { grid-template-columns: minmax(0, 1fr); }
-.vault-forms input { min-width: 0; }
 @media (max-width: 640px) {
-  .vault-forms { grid-template-columns: minmax(0, 1fr); }
+  .vault-forms, .field-grid:has(> .field > input[type="datetime-local"]) { grid-template-columns: minmax(0, 1fr); }
 }
 .row-list { display: grid; }
 .record-row {
