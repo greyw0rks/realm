@@ -9,14 +9,14 @@ import "./landing.css";
 const modules = [
   {
     name: "Realm Kit", href: "/console#kit", link: "Browse packages", color: "blue", icon: Boxes,
-    description: "Inspect and reuse Gno libraries for access control, escrow, and governance.",
+    description: "Inspect and reuse Gno libraries for permissions, governance, payments, and verification.",
   },
   {
     name: "Realm Guard", href: "/console#guard", link: "Explore verification", color: "lilac", icon: ShieldCheck,
     description: "Check Gno source against a deployment and publish a receipt others can verify.",
   },
   {
-    name: "Realm Bounties", href: "/console#bounties", link: "Find bounties", color: "rose", icon: BriefcaseBusiness,
+    name: "Realm Bounties", href: "/bounties", link: "Explore contribution briefs", color: "rose", icon: BriefcaseBusiness,
     description: "Fund milestones with GNOT, review submissions, and release payments from escrow.",
   },
 ];

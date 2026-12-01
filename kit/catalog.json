@@ -96,5 +96,59 @@
     "usage": "valid := validation.ID(\"release-4\") && validation.Digest(digest)",
     "dependencies": [],
     "version": "v1"
+  },
+  {
+    "id": "checkpoints",
+    "name": "Block Checkpoints",
+    "category": "Records",
+    "description": "Record balances or voting power by block and look up the value at a snapshot height.",
+    "usage": "var history checkpoints.History\nok := history.Set(height, 250)\npower, found := history.At(snapshotHeight)",
+    "dependencies": [],
+    "version": "v1"
+  },
+  {
+    "id": "vesting",
+    "name": "Linear Vesting",
+    "category": "Payments",
+    "description": "Calculate cliff vesting and account for partial claims in the asset's smallest unit.",
+    "usage": "schedule, ok := vesting.New(1000000, start, cliff, end)\namount := schedule.Available(now)\nupdated, claimed := schedule.Claim(now, amount)",
+    "dependencies": [],
+    "version": "v1"
+  },
+  {
+    "id": "ratelimit",
+    "name": "Rate Limits",
+    "category": "Authorization",
+    "description": "Consume weighted action credits from a capped bucket that refills at fixed intervals.",
+    "usage": "bucket, ok := ratelimit.New(10, 2, 60, now)\nupdated, allowed := bucket.Consume(3, now)",
+    "dependencies": [],
+    "version": "v1"
+  },
+  {
+    "id": "nonces",
+    "name": "Nonce Windows",
+    "category": "Authorization",
+    "description": "Accept each request nonce once within a bounded window that supports out-of-order arrivals.",
+    "usage": "var window nonces.Window\nupdated, accepted := window.Use(nonce)",
+    "dependencies": [],
+    "version": "v1"
+  },
+  {
+    "id": "merkle",
+    "name": "Merkle Proofs",
+    "category": "Records",
+    "description": "Verify ordered SHA-256 proofs for allowlists and distribution manifests.",
+    "usage": "leaf := merkle.Leaf(canonicalPayload)\nvalid := merkle.Verify(root, leaf, index, siblings)",
+    "dependencies": [],
+    "version": "v1"
+  },
+  {
+    "id": "commitments",
+    "name": "Commit and Reveal",
+    "category": "Governance",
+    "description": "Bind a salted SHA-256 commitment to a specific round, wallet, or realm.",
+    "usage": "digest, ok := commitments.Commit(domain, payload, salt)\nvalid := commitments.Verify(digest, domain, revealedPayload, revealedSalt)",
+    "dependencies": [],
+    "version": "v1"
   }
 ]

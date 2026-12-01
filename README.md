@@ -19,7 +19,7 @@ For a production frontend build, set `REALM_API_URL` before `pnpm build` and `pn
 ## Developer workflow
 
 - **Projects** registers an onchain project. Owners can issue and revoke maintainer and reviewer grants with optional expiry. Project governance snapshots the electorate for each proposal and records one ballot per voter.
-- **Kit** includes ten pure Gno libraries for access, delegation, governance, treasury rules, timelocks, escrow, payment splits, registries, contribution records, and validation. Browse API examples, imports, dependencies, source files, and onchain fingerprints. [Kit guide](docs/kit.md)
+- **Kit** includes 16 pure Gno libraries for permissions, governance, payments, historical state, and proof verification. Browse examples, imports, dependencies, source files, and onchain fingerprints. [Kit guide](docs/kit.md)
 - **Guard** inspects a deployed package, a pinned public GitHub commit, or submitted source. It can hash the deployment and its onchain dependency graph at one block height. Save reports privately to a wallet session or publish their exact bytes for verification. Maintainership gates receipt publication and monitor configuration.
 - **Bounties** funds fixed-price milestones with native GNOT. Contributors commit submission evidence. An authorized reviewer can pay an eligible contributor. Optional arbitration supports a partial payout and refund with a fixed resolution deadline.
 - **Treasury** covers project vaults, native GNOT deposits, payment requests, distinct-wallet approvals, execution delays, and period spending limits. The bounty ledger shows balances and settlements and supports CSV export.
@@ -27,6 +27,8 @@ For a production frontend build, set `REALM_API_URL` before `pnpm build` and `pn
 - **Organizations** manage wallet-bound invitations, owner and admin roles, verified project links, and organization audit history.
 - **Integrations** send signed project events through a durable outbox. Configure the GitHub App to run Guard checks on linked repositories. [Integration setup](docs/integrations.md)
 - **Activity** reads indexed onchain project, receipt, bounty, and governance events. The index records its last completed block in PostgreSQL and resumes there after a restart.
+
+Browse ten contribution briefs with acceptance criteria and prefilled funding forms. A maintainer selects the reward and deadline when funding a brief. [Contribution bounties](https://realm-greyw0rks.vercel.app/bounties)
 
 ## Verification
 

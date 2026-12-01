@@ -93,6 +93,24 @@
 .landing-footer .landing-width { min-height: 80px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .landing-footer nav a { display: inline-flex; align-items: center; gap: 5px; }
 
+.brief-nav { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.briefs-page { padding-block: clamp(28px, 5vw, 62px); }
+.briefs-intro { max-width: 650px; margin-bottom: 28px; }
+.briefs-intro h1 { font-size: clamp(3rem, 6vw, 5.3rem); line-height: 0.98; }
+.briefs-intro p { margin: 14px 0 18px; color: #625148; font-size: 1rem; }
+.briefs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.brief-card { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(16px, 2.6vw, 26px); }
+.landing .brief-card h2 { font-size: clamp(1.65rem, 2.5vw, 2.2rem); line-height: 1.05; margin: 12px 0 8px; }
+.brief-card p, .brief-card li { color: #625148; font-size: 0.92rem; line-height: 1.45; }
+.brief-card h3 { font-size: 0.87rem; margin-top: 16px; }
+.brief-card ul { padding-inline-start: 20px; margin: 6px 0 18px; }
+.brief-card li + li { margin-top: 5px; }
+.brief-card > .pill { margin-top: auto; }
+
+@media (max-width: 760px) {
+  .briefs-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 880px) {
   .hero-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .hero-copy h1 { font-size: clamp(3.45rem, 8.6vw, 5.4rem); }

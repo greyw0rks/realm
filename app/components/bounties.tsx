@@ -6,6 +6,7 @@ import { request } from "../wallet";
 import type { Workspace } from "./console";
 import { Heading, Tag } from "./dashboard";
 import { CardButton, external, Field, SampleNotice, Value, ViewHeader } from "./shared";
+import { bountyBriefs, bountyRepository, type BountyBrief } from "../bounty-briefs";
 
 export function BountyView({ workspace, items, action }: { workspace: Workspace; items: Bounty[]; action: string }) {
   const [query, setQuery] = useState("");
@@ -14,13 +15,15 @@ export function BountyView({ workspace, items, action }: { workspace: Workspace;
   const [older, setOlder] = useState<Bounty[]>([]);
   const { go, sample, busy, run } = workspace;
   const all = [...items, ...older.filter(item => !items.some(b => b.id === item.id))];
-  const id = action.startsWith("id-") ? action.slice(3) : "";
+  const brief = action.startsWith("brief-") ? bountyBriefs.find(item => item.id === action.slice(6)) : undefined;
+  const id = action.startsWith("id-") ? action.slice(3) : brief?.id || "";
   const bounty = all.find(item => item.id === id);
   const visible = all.filter(b => (filter === "all" || (filter === "funded" ? b.locked > 0 : b.locked === 0)) &&
     (b.title + " " + b.project).toLowerCase().includes(query.toLowerCase()));
 
   return <>
     <ViewHeader title="Realm Bounties" subtitle="Find funded Gno work and follow payouts from submission to settlement.">
+      <a className="pill" href="/bounties">Contribution briefs <ArrowUpRight /></a>
       <button className="pill primary" onClick={() => go("bounties", action === "new" ? "" : "new")}><Plus /> Fund a bounty</button>
     </ViewHeader>
     <SampleNotice workspace={workspace} />
@@ -40,13 +43,14 @@ export function BountyView({ workspace, items, action }: { workspace: Workspace;
           setOffset(page.length < 20 ? -1 : nextOffset + page.length);
         })}>Load more</button>}
       </section>
-      {action === "new" ? <Fund workspace={workspace} /> : bounty ? <BountyDetail key={bounty.id} bounty={bounty} workspace={workspace} /> :
+      {bounty ? <BountyDetail key={bounty.id} bounty={bounty} workspace={workspace} /> :
+        action === "new" || brief ? <Fund key={brief?.id || "new"} workspace={workspace} brief={brief} /> :
         <section className="panel view-panel"><Heading icon={<Coins />} title="Escrow and milestones" /><p className="excerpt">Choose a bounty to see its funded reward, deadline, and milestone status.</p></section>}
     </div>
   </>;
 }
 
-function Fund({ workspace }: { workspace: Workspace }) {
+function Fund({ workspace, brief }: { workspace: Workspace; brief?: BountyBrief }) {
   const { sample, address, busy, selected, run, tx, go } = workspace;
   return <section className="panel view-panel">
     <Heading icon={<Coins />} title="Fund a bounty" />
@@ -74,11 +78,11 @@ function Fund({ workspace }: { workspace: Workspace }) {
       });
     }}>
       <p className="excerpt">Project {selected?.name || "unselected"}. The wallet funds the full reward when you publish.</p>
-      <Field name="Title"><input name="title" required maxLength={100} placeholder="Add treasury integration tests" /></Field>
-      <Field name="Bounty ID"><input name="id" required maxLength={48} placeholder="treasury-tests" /></Field>
-      <Field name="Description"><textarea name="description" required maxLength={5000} rows={3} /></Field>
-      <Field name="Acceptance criteria"><textarea name="acceptance" required maxLength={3000} rows={3} /></Field>
-      <Field name="Repository or issue URL"><input type="url" name="repository" maxLength={500} placeholder="https://github.com/…" /></Field>
+      <Field name="Title"><input name="title" required maxLength={100} placeholder="Add treasury integration tests" defaultValue={brief?.title} /></Field>
+      <Field name="Bounty ID"><input name="id" required maxLength={48} placeholder="treasury-tests" defaultValue={brief?.id} /></Field>
+      <Field name="Description"><textarea name="description" required maxLength={5000} rows={3} defaultValue={brief?.description} /></Field>
+      <Field name="Acceptance criteria"><textarea name="acceptance" required maxLength={3000} rows={3} defaultValue={brief?.acceptance.map(rule => "- " + rule).join("\n")} /></Field>
+      <Field name="Repository or issue URL"><input type="url" name="repository" maxLength={500} placeholder="https://github.com/…" defaultValue={brief ? bountyRepository : undefined} /></Field>
       <div className="field-grid">
         <Field name="Reward (GNOT)"><input name="amount" required placeholder="25" inputMode="decimal" /></Field>
         <Field name="Milestones" help="The reward splits evenly."><input name="count" type="number" min="1" max="8" defaultValue="1" required /></Field>
